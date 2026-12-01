@@ -37,6 +37,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.FrameLayout;
 import androidx.annotation.Dimension;
@@ -84,8 +85,14 @@ public class NavigationMenuItemView extends ForegroundLinearLayout implements Me
             View host, @NonNull AccessibilityNodeInfoCompat info) {
           super.onInitializeAccessibilityNodeInfo(host, info);
           info.setCheckable(checkable);
-          info.setRoleDescription(
-              getResources().getString(R.string.item_view_role_description));
+          if (checkable) {
+            // Checkable items are selectable navigation destinations; announce them as tabs so
+            // that TalkBack doesn't default to "radio button".
+            info.setRoleDescription(getResources().getString(R.string.item_view_role_description));
+          } else {
+            // Non-checkable items can't be selected, so they behave like buttons.
+            info.setClassName(Button.class.getName());
+          }
         }
       };
 

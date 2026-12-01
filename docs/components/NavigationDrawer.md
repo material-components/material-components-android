@@ -491,6 +491,15 @@ optional but recommended.
 For more information on content labels, go to the
 [Android accessibility help guide](https://support.google.com/accessibility/android/answer/7158690).
 
+Checkable menu items are announced by screen readers as tabs, because they
+represent navigation destinations that can be selected. Non-checkable menu items
+are announced as buttons. Navigation drawers are intended for navigation, so we
+recommend making destinations checkable (for example, with
+`android:checkableBehavior="single"` on their `<group>`). If the drawer also
+contains actions that are not destinations, group all checkable items together
+and place standalone actions before or after them rather than between them, so
+that screen reader position announcements (such as "2 of 5") stay meaningful.
+
 Important: Ensure that there is a way to close the navigation drawer through
 keyboard navigation by listening for the `esc` key in your activity and closing
 open drawers.
