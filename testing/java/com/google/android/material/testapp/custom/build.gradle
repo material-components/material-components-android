@@ -26,7 +26,7 @@ android {
     main.res.srcDirs = [ 'res' ]
   }
   defaultConfig {
-    minSdkVersion 23
+    minSdkVersion 24
     targetSdkVersion 33
   }
 }

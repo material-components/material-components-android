@@ -17,6 +17,6 @@
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.google.android.material.search.tests">
-  <uses-sdk android:minSdkVersion="21" />
+  <uses-sdk android:minSdkVersion="24" />
   <application />
 </manifest>

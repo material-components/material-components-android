@@ -16,7 +16,7 @@ android {
   namespace "com.google.android.material.testapp"
   defaultConfig {
     multiDexEnabled true
-    minSdkVersion 23
+    minSdkVersion 24
     targetSdkVersion 33
   }
 

@@ -137,7 +137,7 @@ android {
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
     multiDexEnabled true
-    minSdkVersion 23
+    minSdkVersion 24
     targetSdkVersion 33
   }
 

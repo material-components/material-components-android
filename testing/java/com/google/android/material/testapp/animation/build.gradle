@@ -34,7 +34,7 @@ android {
   }
   defaultConfig {
     multiDexEnabled true
-    minSdkVersion 23
+    minSdkVersion 24
     targetSdkVersion 33
   }
 }

@@ -130,7 +130,7 @@ Android Studio and update your app to meet the following requirements:
 
 -   `compileSdk` -> `36.1` or later (see the
     [Android 16 app migration guide](https://developer.android.com/about/versions/16/migration))
--   `minSdk` -> `23` or later
+-   `minSdk` -> `24` or later
 
 ### 4. Java 8 compilation
 

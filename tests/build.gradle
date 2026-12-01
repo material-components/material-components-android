@@ -16,7 +16,7 @@ android {
   defaultConfig {
     testApplicationId "com.google.android.material.tests"
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-    minSdkVersion 23
+    minSdkVersion 24
     targetSdkVersion 33
   }
 

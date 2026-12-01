@@ -19,7 +19,7 @@ allprojects {
 ext {
   compileSdkVersion = 36
   compileSdkMinorVersion = 1
-  minSdkVersion = 23
+  minSdkVersion = 24
   targetSdkVersion = 33
 
   // Enforce the use of prebuilt dependencies in all sub-projects. This is
