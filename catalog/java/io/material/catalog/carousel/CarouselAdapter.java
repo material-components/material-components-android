@@ -18,13 +18,13 @@ package io.material.catalog.carousel;
 
 import io.material.catalog.R;
 
-import androidx.recyclerview.widget.ListAdapter;
-import androidx.recyclerview.widget.DiffUtil;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
 
 /** An adapter that displays {@link CarouselItem}s for a Carousel. */
 class CarouselAdapter extends ListAdapter<CarouselItem, CarouselItemViewHolder> {

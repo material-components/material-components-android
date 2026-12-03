@@ -18,9 +18,9 @@ package io.material.catalog.musicplayer;
 
 import io.material.catalog.R;
 
-import androidx.recyclerview.widget.DiffUtil.ItemCallback;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil.ItemCallback;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
