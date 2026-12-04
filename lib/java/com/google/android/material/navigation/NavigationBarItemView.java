@@ -536,9 +536,15 @@ public abstract class NavigationBarItemView extends FrameLayout
   /** If the active indicator is enabled, animate from it's current state to it's new state. */
   private void maybeAnimateActiveIndicatorToProgress(
       @FloatRange(from = 0F, to = 1F) final float newProgress) {
-    // If the active indicator is disabled or this view is in the process of being initialized,
+    // If the active indicator is disabled, this view is in the process of being initialized, or
+    // this view hasn't been laid out since it was (re)attached (e.g. the menu was just rebuilt),
     // jump the active indicator to it's final state.
-    if (!activeIndicatorEnabled || !initialized || !isAttachedToWindow()) {
+    if (!activeIndicatorEnabled || !initialized || !isAttachedToWindow() || !isLaidOut()) {
+      // Cancel any running animation so it doesn't overwrite the final state.
+      if (activeIndicatorAnimator != null) {
+        activeIndicatorAnimator.cancel();
+        activeIndicatorAnimator = null;
+      }
       setActiveIndicatorProgress(newProgress, newProgress);
       return;
     }

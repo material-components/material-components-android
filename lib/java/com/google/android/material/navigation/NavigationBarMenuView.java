@@ -1107,7 +1107,10 @@ public abstract class NavigationBarMenuView extends ViewGroup implements MenuVie
 
   private void releaseItemPool() {
     if (buttons != null && itemPool != null) {
-      for (NavigationBarMenuItemView item : buttons) {
+      // The pool is LIFO and buildMenuView() acquires items in menu order, so release them in
+      // reverse order to have each position get back the same view.
+      for (int i = buttons.length - 1; i >= 0; i--) {
+        NavigationBarMenuItemView item = buttons[i];
         if (item instanceof NavigationBarItemView) {
           itemPool.release((NavigationBarItemView) item);
           ((NavigationBarItemView) item).clear();
@@ -1304,7 +1307,7 @@ public abstract class NavigationBarMenuView extends ViewGroup implements MenuVie
         selectedItemPosition = i;
       }
     }
-    if (previousSelectedId != selectedItemId && set != null) {
+    if (previousSelectedId != selectedItemId && set != null && areItemViewsLaidOut()) {
       // Note: this has to be called before NavigationBarItemView#initialize().
       TransitionManager.beginDelayedTransition(this, set);
     }
@@ -1326,6 +1329,22 @@ public abstract class NavigationBarMenuView extends ViewGroup implements MenuVie
       }
       presenter.setUpdateSuspended(false);
     }
+  }
+
+  /**
+   * Returns whether all visible item views have been laid out since they were last attached.
+   *
+   * <p>Item views that were just (re)attached by {@link #buildMenuView()} don't have up-to-date
+   * bounds, so animating them would start from stale or empty positions.
+   */
+  private boolean areItemViewsLaidOut() {
+    for (NavigationBarMenuItemView button : buttons) {
+      View view = (View) button;
+      if (view.getVisibility() != GONE && !view.isLaidOut()) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private NavigationBarItemView getNewItem() {
