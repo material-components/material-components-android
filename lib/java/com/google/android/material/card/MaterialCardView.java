@@ -20,6 +20,7 @@ import com.google.android.material.R;
 
 import static com.google.android.material.theme.overlay.MaterialThemeOverlay.wrap;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
@@ -33,6 +34,7 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
 import androidx.annotation.ColorInt;
@@ -481,13 +483,38 @@ public class MaterialCardView extends CardView implements Checkable, Shapeable {
   @Override
   public void toggle() {
     if (isCheckable() && isEnabled()) {
-      checked = !checked;
+      boolean targetChecked = !checked;
+      checked = targetChecked;
       refreshDrawableState();
       forceRippleRedrawIfNeeded();
       cardViewHelper.setChecked(checked, /* animate= */ true);
       if (onCheckedChangeListener != null) {
         onCheckedChangeListener.onCheckedChanged(this, checked);
       }
+      if (checked == targetChecked) {
+        sendCheckedAccessibilityEvent();
+      }
+    }
+  }
+
+  // CONTENT_CHANGE_TYPE_CHECKED (API 36) is an inlined compile-time int constant, and older
+  // Android versions ignore unknown content change types.
+  @SuppressLint("InlinedApi")
+  private void sendCheckedAccessibilityEvent() {
+    if (!isShown() || !isImportantForAccessibility()) {
+      return;
+    }
+    AccessibilityManager accessibilityManager =
+        (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+    if (accessibilityManager != null && accessibilityManager.isEnabled()) {
+      // AccessibilityEvent(int) was added in API 30; obtain(int) is needed on older API levels.
+      @SuppressWarnings("deprecation")
+      AccessibilityEvent event =
+          VERSION.SDK_INT >= VERSION_CODES.R
+              ? new AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+              : AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+      event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
+      sendAccessibilityEventUnchecked(event);
     }
   }
 
