@@ -145,7 +145,11 @@ public class MaterialSideContainerBackHelper extends MaterialBackAnimationHelper
     ObjectAnimator finishAnimator =
         ObjectAnimator.ofFloat(view, View.TRANSLATION_X, leftGravity ? -scaledWidth : scaledWidth);
     if (finishAnimatorUpdateListener != null) {
-      finishAnimator.addUpdateListener(finishAnimatorUpdateListener);
+      finishAnimator.addUpdateListener(animation -> {
+        // ObjectAnimator runs update listeners before applying the animated property value.
+        view.setTranslationX((Float) animation.getAnimatedValue());
+        finishAnimatorUpdateListener.onAnimationUpdate(animation);
+      });
     }
     finishAnimator.setInterpolator(new FastOutSlowInInterpolator());
     finishAnimator.setDuration(
@@ -165,14 +169,24 @@ public class MaterialSideContainerBackHelper extends MaterialBackAnimationHelper
   }
 
   public void cancelBackProgress() {
+    cancelBackProgress(/* scaleXUpdateListener= */ null);
+  }
+
+  public void cancelBackProgress(@Nullable AnimatorUpdateListener scaleXUpdateListener) {
     if (super.onCancelBackProgress() == null) {
       return;
     }
 
     AnimatorSet cancelAnimatorSet = new AnimatorSet();
-    cancelAnimatorSet.playTogether(
-        ObjectAnimator.ofFloat(view, View.SCALE_X, 1),
-        ObjectAnimator.ofFloat(view, View.SCALE_Y, 1));
+    ObjectAnimator scaleXAnimator = ObjectAnimator.ofFloat(view, View.SCALE_X, 1);
+    if (scaleXUpdateListener != null) {
+      scaleXAnimator.addUpdateListener(animation -> {
+        // ObjectAnimator runs update listeners before applying the animated property value.
+        view.setScaleX((Float) animation.getAnimatedValue());
+        scaleXUpdateListener.onAnimationUpdate(animation);
+      });
+    }
+    cancelAnimatorSet.playTogether(scaleXAnimator, ObjectAnimator.ofFloat(view, View.SCALE_Y, 1));
 
     if (view instanceof ViewGroup) {
       ViewGroup viewGroup = (ViewGroup) view;
@@ -184,6 +198,10 @@ public class MaterialSideContainerBackHelper extends MaterialBackAnimationHelper
 
     cancelAnimatorSet.setDuration(cancelDuration);
     cancelAnimatorSet.start();
+  }
+
+  public void resetBackProgress(@GravityInt int gravity) {
+    updateBackProgress(/* progress= */ 0, /* leftSwipeEdge= */ false, gravity);
   }
 
   private boolean checkAbsoluteGravity(@GravityInt int gravity, @GravityInt int checkFor) {

@@ -92,15 +92,8 @@ final class RightSheetDelegate extends SheetDelegate {
   }
 
   @Override
-  void updateCoplanarSiblingLayoutParams(
-      @NonNull MarginLayoutParams coplanarSiblingLayoutParams, int sheetLeft, int sheetRight) {
-    int parentWidth = sheetBehavior.getParentWidth();
-
-    // Wait until the sheet partially enters the screen to avoid an initial content jump to the
-    // right edge of the screen.
-    if (sheetLeft <= parentWidth) {
-      coplanarSiblingLayoutParams.rightMargin = parentWidth - sheetLeft;
-    }
+  int calculateCoplanarSiblingInset(int visibleLeft, int visibleRight) {
+    return sheetBehavior.getParentWidth() - visibleLeft;
   }
 
   @Override

@@ -19,11 +19,11 @@ package com.google.android.material.sidesheet;
 import com.google.android.material.R;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
+import static java.lang.Math.max;
 import static java.lang.Math.min;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator.AnimatorUpdateListener;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
@@ -58,7 +58,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.core.view.accessibility.AccessibilityViewCommand;
 import androidx.customview.view.AbsSavedState;
 import androidx.customview.widget.ViewDragHelper;
-import com.google.android.material.animation.AnimationUtils;
 import com.google.android.material.motion.MaterialSideContainerBackHelper;
 import com.google.android.material.resources.MaterialResources;
 import com.google.android.material.shape.MaterialShapeDrawable;
@@ -166,11 +165,11 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     maximumVelocity = configuration.getScaledMaximumFlingVelocity();
   }
 
-  private void setSheetEdge(@NonNull V view, int layoutDirection) {
+  @SheetEdge
+  private int getSheetEdge(@NonNull V view, int layoutDirection) {
     LayoutParams params = (LayoutParams) view.getLayoutParams();
     int sheetGravity = Gravity.getAbsoluteGravity(params.gravity, layoutDirection);
-
-    setSheetEdge(sheetGravity == Gravity.LEFT ? EDGE_LEFT : EDGE_RIGHT);
+    return sheetGravity == Gravity.LEFT ? EDGE_LEFT : EDGE_RIGHT;
   }
 
   private void setSheetEdge(@SheetEdge int sheetEdge) {
@@ -377,10 +376,30 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
       }
       ensureAccessibilityPaneTitleIsSet(child);
     }
-    setSheetEdge(child, layoutDirection);
+    SheetDelegate previousSheetDelegate = sheetDelegate;
+    @SheetEdge int newSheetEdge = getSheetEdge(child, layoutDirection);
+    boolean edgeChanged =
+        previousSheetDelegate != null && previousSheetDelegate.getSheetEdge() != newSheetEdge;
+    if (edgeChanged
+        && viewDragHelper != null
+        && (state == STATE_SETTLING || state == STATE_DRAGGING)) {
+      viewDragHelper.abort();
+    }
+    setSheetEdge(newSheetEdge);
 
     if (viewDragHelper == null) {
       viewDragHelper = ViewDragHelper.create(parent, dragCallback);
+    }
+
+    if (edgeChanged) {
+      if (state == STATE_SETTLING) {
+        setStateInternal(
+            stateSettlingTracker.targetState != 0
+                ? stateSettlingTracker.targetState
+                : lastStableState);
+      } else if (state == STATE_DRAGGING) {
+        setStateInternal(lastStableState);
+      }
     }
 
     int savedOuterEdge = sheetDelegate.getOuterEdge(child);
@@ -400,7 +419,10 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
 
     maybeAssignCoplanarSiblingViewBasedId(parent);
 
-    updateCoplanarSiblingLayoutParams();
+    if (edgeChanged) {
+      updateCoplanarSiblingMargin(getCoplanarSiblingView(), previousSheetDelegate);
+    }
+    updateCoplanarSiblingMargin();
 
     for (SheetCallback callback : callbacks) {
       if (callback instanceof SideSheetCallback) {
@@ -437,26 +459,83 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     }
   }
 
-  private void updateCoplanarSiblingLayoutParams() {
-    View coplanarSiblingView = getCoplanarSiblingView();
-    if (coplanarSiblingView == null || viewRef == null) {
+  private void updateCoplanarSiblingMargin() {
+    updateCoplanarSiblingMargin(getCoplanarSiblingView(), sheetDelegate);
+  }
+
+  /**
+   * Updates {@code sibling}'s margin on {@code delegate}'s edge to the largest inset of all side
+   * sheets on that edge sharing {@code sibling}.
+   */
+  private void updateCoplanarSiblingMargin(
+      @Nullable View sibling, @Nullable SheetDelegate delegate) {
+    View sheet = viewRef != null ? viewRef.get() : null;
+    if (sibling == null
+        || sheet == null
+        || delegate == null
+        || !(sibling.getLayoutParams() instanceof MarginLayoutParams)) {
       return;
     }
-    View sheet = viewRef.get();
-    if (sheet == null) {
+
+    MarginLayoutParams siblingParams = (MarginLayoutParams) sibling.getLayoutParams();
+    int margin = getMaxCoplanarSiblingMargin(sheet, sibling, delegate.getSheetEdge());
+    if (delegate.getCoplanarSiblingAdjacentMargin(siblingParams) == margin) {
       return;
     }
-    ViewGroup.LayoutParams siblingLayoutParams = coplanarSiblingView.getLayoutParams();
-    if (!(siblingLayoutParams instanceof MarginLayoutParams)) {
-      return;
+
+    delegate.updateCoplanarSiblingAdjacentMargin(siblingParams, margin);
+    sibling.setLayoutParams(siblingParams);
+    if (sheet.isInLayout()) {
+      // Request another layout pass so a sibling laid out after the sheet is re-measured.
+      sheet.requestLayout();
     }
-    MarginLayoutParams marginLayoutParams = (MarginLayoutParams) siblingLayoutParams;
-    int previousMargin = sheetDelegate.getCoplanarSiblingAdjacentMargin(marginLayoutParams);
-    sheetDelegate.updateCoplanarSiblingLayoutParams(
-        marginLayoutParams, sheet.getLeft(), sheet.getRight());
-    if (previousMargin != sheetDelegate.getCoplanarSiblingAdjacentMargin(marginLayoutParams)) {
-      coplanarSiblingView.setLayoutParams(marginLayoutParams);
+  }
+
+  private static int getMaxCoplanarSiblingMargin(
+      @NonNull View sheet, @NonNull View sibling, @SheetEdge int sheetEdge) {
+    if (!(sheet.getParent() instanceof ViewGroup)) {
+      return 0;
     }
+    int maxMargin = 0;
+    ViewGroup parent = (ViewGroup) sheet.getParent();
+    for (int i = 0; i < parent.getChildCount(); i++) {
+      SideSheetBehavior<?> behavior = getSideSheetBehavior(parent.getChildAt(i));
+      if (behavior != null
+          && behavior.sheetDelegate != null
+          && behavior.sheetDelegate.getSheetEdge() == sheetEdge
+          && behavior.getCoplanarSiblingView() == sibling) {
+        maxMargin = max(maxMargin, behavior.getCoplanarSiblingMargin());
+      }
+    }
+    return maxMargin;
+  }
+
+  private int getCoplanarSiblingMargin() {
+    View sheet = viewRef != null ? viewRef.get() : null;
+    if (sheet == null
+        || sheetDelegate == null
+        || state == STATE_HIDDEN
+        || sheet.getVisibility() == View.GONE) {
+      return 0;
+    }
+    float scaleX = sheet.getScaleX();
+    float visibleLeft =
+        sheet.getLeft() + sheet.getTranslationX() + sheet.getPivotX() * (1f - scaleX);
+    float visibleRight = visibleLeft + sheet.getWidth() * scaleX;
+    return sheetDelegate.calculateCoplanarSiblingInset(
+        (int) Math.ceil(visibleLeft), (int) Math.floor(visibleRight));
+  }
+
+  @Nullable
+  private static SideSheetBehavior<?> getSideSheetBehavior(@NonNull View view) {
+    ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
+    if (layoutParams instanceof LayoutParams) {
+      CoordinatorLayout.Behavior<?> behavior = ((LayoutParams) layoutParams).getBehavior();
+      if (behavior instanceof SideSheetBehavior) {
+        return (SideSheetBehavior<?>) behavior;
+      }
+    }
+    return null;
   }
 
   int getChildWidth() {
@@ -721,6 +800,9 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     }
 
     updateSheetVisibility(sheet);
+    if (!sheet.isInLayout()) {
+      updateCoplanarSiblingMargin();
+    }
 
     for (SheetCallback callback : callbacks) {
       callback.onStateChanged(sheet, state);
@@ -825,7 +907,9 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
         @Override
         public void onViewPositionChanged(
             @NonNull View changedView, int left, int top, int dx, int dy) {
-          updateCoplanarSiblingLayoutParams();
+          if (!changedView.isInLayout()) {
+            updateCoplanarSiblingMargin();
+          }
 
           dispatchOnSlide(changedView, left);
         }
@@ -945,7 +1029,10 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     if (coplanarSiblingView == null) {
       clearCoplanarSiblingView();
     } else {
-      this.coplanarSiblingViewRef = new WeakReference<>(coplanarSiblingView);
+      if (getCoplanarSiblingView() != coplanarSiblingView) {
+        clearCoplanarSiblingView();
+        this.coplanarSiblingViewRef = new WeakReference<>(coplanarSiblingView);
+      }
       // Request layout to make the new view take effect.
       if (viewRef != null) {
         View view = viewRef.get();
@@ -963,10 +1050,12 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
   }
 
   private void clearCoplanarSiblingView() {
+    View previousSibling = getCoplanarSiblingView();
     if (this.coplanarSiblingViewRef != null) {
       this.coplanarSiblingViewRef.clear();
     }
     this.coplanarSiblingViewRef = null;
+    updateCoplanarSiblingMargin(previousSibling, sheetDelegate);
   }
 
   /**
@@ -1005,31 +1094,7 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
       return;
     }
     sideContainerBackHelper.updateBackProgress(backEvent, getGravityFromSheetEdge());
-
-    updateCoplanarSiblingBackProgress();
-  }
-
-  private void updateCoplanarSiblingBackProgress() {
-    if (viewRef == null || viewRef.get() == null) {
-      return;
-    }
-    View sheet = viewRef.get();
-
-    View coplanarSiblingView = getCoplanarSiblingView();
-    if (coplanarSiblingView == null) {
-      return;
-    }
-
-    MarginLayoutParams coplanarSiblingLayoutParams =
-        (MarginLayoutParams) coplanarSiblingView.getLayoutParams();
-    if (coplanarSiblingLayoutParams == null) {
-      return;
-    }
-
-    int updatedCoplanarSiblingAdjacentMargin = (int) (childWidth * sheet.getScaleX() + innerMargin);
-    sheetDelegate.updateCoplanarSiblingAdjacentMargin(
-        coplanarSiblingLayoutParams, updatedCoplanarSiblingAdjacentMargin);
-    coplanarSiblingView.requestLayout();
+    updateCoplanarSiblingMargin();
   }
 
   @Override
@@ -1039,6 +1104,9 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     }
     BackEventCompat backEvent = sideContainerBackHelper.onHandleBackInvoked();
     if (backEvent == null || VERSION.SDK_INT < VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      if (backEvent != null) {
+        sideContainerBackHelper.resetBackProgress(getGravityFromSheetEdge());
+      }
       setState(STATE_HIDDEN);
       return;
     }
@@ -1055,31 +1123,7 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
             }
           }
         },
-        getCoplanarFinishAnimatorUpdateListener());
-  }
-
-  @Nullable
-  private AnimatorUpdateListener getCoplanarFinishAnimatorUpdateListener() {
-    View coplanarSiblingView = getCoplanarSiblingView();
-    if (coplanarSiblingView == null) {
-      return null;
-    }
-
-    MarginLayoutParams coplanarSiblingLayoutParams =
-        (MarginLayoutParams) coplanarSiblingView.getLayoutParams();
-    if (coplanarSiblingLayoutParams == null) {
-      return null;
-    }
-
-    int coplanarSiblingAdjacentMargin =
-        sheetDelegate.getCoplanarSiblingAdjacentMargin(coplanarSiblingLayoutParams);
-
-    return animation -> {
-      sheetDelegate.updateCoplanarSiblingAdjacentMargin(
-          coplanarSiblingLayoutParams,
-          AnimationUtils.lerp(coplanarSiblingAdjacentMargin, 0, animation.getAnimatedFraction()));
-      coplanarSiblingView.requestLayout();
-    };
+        animation -> updateCoplanarSiblingMargin());
   }
 
   @Override
@@ -1087,7 +1131,7 @@ public class SideSheetBehavior<V extends View> extends CoordinatorLayout.Behavio
     if (sideContainerBackHelper == null) {
       return;
     }
-    sideContainerBackHelper.cancelBackProgress();
+    sideContainerBackHelper.cancelBackProgress(animation -> updateCoplanarSiblingMargin());
   }
 
   @VisibleForTesting

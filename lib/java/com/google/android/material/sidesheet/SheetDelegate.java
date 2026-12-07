@@ -67,9 +67,11 @@ abstract class SheetDelegate {
    */
   abstract float calculateSlideOffset(int outerEdge);
 
-  /** Set the coplanar sheet layout params depending on the screen size. */
-  abstract void updateCoplanarSiblingLayoutParams(
-      @NonNull MarginLayoutParams coplanarSiblingLayoutParams, int sheetLeft, int sheetRight);
+  /**
+   * Returns how far a sheet with the provided visible bounds reaches into the parent from this
+   * delegate's edge. Negative when the sheet is entirely outside the parent.
+   */
+  abstract int calculateCoplanarSiblingInset(int visibleLeft, int visibleRight);
 
   /** Sets the coplanar sheet's margin that's adjacent to the side sheet to the provided value. */
   abstract void updateCoplanarSiblingAdjacentMargin(
