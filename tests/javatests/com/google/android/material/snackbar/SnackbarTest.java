@@ -78,6 +78,10 @@ public class SnackbarTest {
   private static final @StringRes int MESSAGE_ID = R.string.snackbar_text;
   private static final String ACTION_TEXT = "Action";
   private static final @StringRes int ACTION_ID = R.string.snackbar_action;
+  // Long enough for the swipe in testSwipeUpDismissesViaTimeout to start on a slow emulator.
+  // LENGTH_SHORT (1.5s) can time out before Espresso finds the snackbar. The swipe pauses the
+  // timeout, so this only adds time after the swipe.
+  private static final int SWIPE_UP_TEST_DURATION_MS = 5000;
 
   private CoordinatorLayout coordinatorLayout;
 
@@ -276,7 +280,7 @@ public class SnackbarTest {
             },
             Press.FINGER),
         null,
-        Snackbar.LENGTH_SHORT,
+        SWIPE_UP_TEST_DURATION_MS,
         Snackbar.Callback.DISMISS_EVENT_TIMEOUT);
   }
 
