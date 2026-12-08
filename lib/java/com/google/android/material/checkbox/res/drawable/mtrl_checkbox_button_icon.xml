@@ -20,15 +20,15 @@
   tools:ignore="NewApi">
   <item
     android:id="@+id/checked"
-    android:drawable="@drawable/mtrl_ic_check_mark"
+    android:drawable="@drawable/mtrl_checkbox_ic_check_mark"
     android:state_checked="true"/>
   <item
     android:id="@+id/indeterminate"
-    android:drawable="@drawable/mtrl_ic_indeterminate"
+    android:drawable="@drawable/mtrl_checkbox_ic_indeterminate"
     app:state_indeterminate="true"/>
   <item
     android:id="@+id/unchecked"
-    android:drawable="@android:color/transparent"
+    android:drawable="@drawable/mtrl_checkbox_ic_transparent"
     android:state_checked="false"/>
 
   <transition

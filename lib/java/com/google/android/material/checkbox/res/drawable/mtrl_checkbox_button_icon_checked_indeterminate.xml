@@ -17,7 +17,7 @@
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:aapt="http://schemas.android.com/aapt"
   xmlns:tools="http://schemas.android.com/tools"
-  android:drawable="@drawable/mtrl_ic_check_mark"
+  android:drawable="@drawable/mtrl_checkbox_ic_check_mark"
   tools:ignore="NewApi">
   <target android:name="@string/mtrl_checkbox_button_icon_path_name">
     <aapt:attr name="android:animation">
