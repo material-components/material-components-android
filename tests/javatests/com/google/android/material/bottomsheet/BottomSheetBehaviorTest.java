@@ -934,6 +934,9 @@ public class BottomSheetBehaviorTest {
 
     registerIdlingResourceCallback();
     try {
+      // Wait for the bottom sheet to finish settling before checking its state.
+      Espresso.onView(ViewMatchers.withId(R.id.bottom_sheet))
+          .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
       activityTestRule.runOnUiThread(
           () -> {
             assertThat(behavior.getState(), is(BottomSheetBehavior.STATE_COLLAPSED));
