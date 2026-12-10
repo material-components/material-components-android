@@ -277,4 +277,8 @@ class TimePickerView extends ConstraintLayout implements TimePickerControls {
   void setCurrentLevel(@Level int level) {
     clockFace.setCurrentLevel(level);
   }
+
+  boolean isClockFaceSqueezed() {
+    return clockFace.isSqueezed();
+  }
 }

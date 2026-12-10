@@ -30,6 +30,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Outline;
+import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -91,6 +92,7 @@ class ClockFaceView extends RadialViewGroup implements OnRotateListener {
   private String[] values;
 
   private float currentHandRotation;
+  private boolean hasMeasured;
 
   private final ColorStateList textColor;
 
@@ -384,6 +386,104 @@ class ClockFaceView extends RadialViewGroup implements OnRotateListener {
       setRadius(circleRadius);
     }
     super.onMeasure(spec, spec);
+    hasMeasured = true;
+  }
+
+  /**
+   * Returns whether the clock face is too squeezed for comfortable selection: either the dial
+   * collapsed to non-positive dimensions/radius, the selector circle covers the center of an
+   * adjacent outer-ring label, or adjacent labels on the same ring overlap each other. Adapts
+   * dynamically to display size, window size, and font scale.
+   */
+  boolean isSqueezed() {
+    if (getVisibility() != VISIBLE || !hasMeasured) {
+      return false;
+    }
+
+    int radius = getRadius();
+    if (getMeasuredWidth() <= 0 || getMeasuredHeight() <= 0 || radius <= 0) {
+      return true;
+    }
+
+    int level1Count = Math.min(INITIAL_CAPACITY, textViewPool.size());
+    if (level1Count < 2) {
+      return false;
+    }
+
+    double stepRad = 2.0 * Math.PI / level1Count;
+    float dx = (float) (radius * Math.sin(stepRad));
+    float dy = (float) (radius * (1.0 - Math.cos(stepRad)));
+
+    // Check whether the selector circle covers the center of an adjacent outer-ring label.
+    if (max(dx, dy) < clockHandView.getSelectorRadius()) {
+      return true;
+    }
+
+    // Check whether adjacent outer-ring labels overlap each other (using advance width so labels
+    // keep normal horizontal separation across font scales and locales, and tight ink height so
+    // diagonal pairs are not falsely flagged by font leading).
+    if (hasOverlappingLabels(0, level1Count, radius, /* useTightWidth= */ false)) {
+      return true;
+    }
+
+    // In 24H multi-level mode, the inner ring (LEVEL_2) is intentionally tighter; fall back only
+    // when adjacent inner-ring glyphs physically collide.
+    int level2Count = textViewPool.size() - INITIAL_CAPACITY;
+    if (level2Count >= 2) {
+      int innerRadius = getLeveledRadius(LEVEL_2);
+      if (innerRadius <= 0) {
+        return true;
+      }
+      if (hasOverlappingLabels(
+          INITIAL_CAPACITY, level2Count, innerRadius, /* useTightWidth= */ true)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private boolean hasOverlappingLabels(
+      int startIndex, int count, int ringRadius, boolean useTightWidth) {
+    float maxLabelWidth = 0f;
+    float maxLabelHeight = 0f;
+    for (int i = startIndex; i < startIndex + count; i++) {
+      TextView textView = textViewPool.get(i);
+      if (textView == null) {
+        continue;
+      }
+      CharSequence text = textView.getText();
+      if (text == null || text.length() == 0) {
+        continue;
+      }
+      Paint paint = textView.getPaint();
+      String label = text instanceof String ? (String) text : text.toString();
+      paint.getTextBounds(label, 0, label.length(), scratchLineBounds);
+      float labelWidth =
+          useTightWidth && scratchLineBounds.width() > 0
+              ? scratchLineBounds.width()
+              : paint.measureText(label, 0, label.length());
+      float labelHeight =
+          scratchLineBounds.height() > 0 ? scratchLineBounds.height() : paint.getTextSize();
+      maxLabelWidth = max(maxLabelWidth, labelWidth);
+      maxLabelHeight = max(maxLabelHeight, labelHeight);
+    }
+    if (maxLabelWidth <= 0f || maxLabelHeight <= 0f) {
+      return false;
+    }
+
+    // Check every adjacent pair around the ring (axis-adjacent and diagonal pairs such as 10-11).
+    double stepRad = 2.0 * Math.PI / count;
+    for (int i = 0; i < count; i++) {
+      double angle1 = i * stepRad;
+      double angle2 = (i + 1) * stepRad;
+      float pairDx = (float) (ringRadius * abs(Math.sin(angle2) - Math.sin(angle1)));
+      float pairDy = (float) (ringRadius * abs(Math.cos(angle2) - Math.cos(angle1)));
+      if (pairDx < maxLabelWidth && pairDy < maxLabelHeight) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private int getSelectedIndex() {

@@ -27,6 +27,7 @@ import android.content.DialogInterface;
 import android.content.DialogInterface.OnCancelListener;
 import android.content.DialogInterface.OnDismissListener;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.os.Bundle;
 import androidx.fragment.app.DialogFragment;
@@ -38,6 +39,7 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.view.ViewStub;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -82,6 +84,8 @@ public final class MaterialTimePicker extends DialogFragment implements OnDouble
 
   private TimePickerView timePickerView;
   private ViewStub textInputStub;
+  @Nullable private ViewTreeObserver.OnPreDrawListener clockFacePreDrawListener;
+  private boolean clockModeDisabledForSpace;
 
   @Nullable private TimePickerClockPresenter timePickerClockPresenter;
   @Nullable private TimePickerTextInputPresenter timePickerTextInputPresenter;
@@ -342,6 +346,23 @@ public final class MaterialTimePicker extends DialogFragment implements OnDouble
           updateInputMode(modeButton);
         });
 
+    clockFacePreDrawListener =
+        () -> {
+          if (inputMode == INPUT_MODE_CLOCK
+              && timePickerView != null
+              && timePickerView.getVisibility() == View.VISIBLE
+              && timePickerView.getWidth() > 0
+              && timePickerView.isClockFaceSqueezed()) {
+            inputMode = INPUT_MODE_KEYBOARD;
+            clockModeDisabledForSpace = true;
+            updateInputMode(modeButton);
+            modeButton.setVisibility(View.INVISIBLE);
+            return false;
+          }
+          return true;
+        };
+    timePickerView.getViewTreeObserver().addOnPreDrawListener(clockFacePreDrawListener);
+
     return root;
   }
 
@@ -361,12 +382,29 @@ public final class MaterialTimePicker extends DialogFragment implements OnDouble
   }
 
   @Override
+  public void onConfigurationChanged(@NonNull Configuration newConfig) {
+    super.onConfigurationChanged(newConfig);
+    if (clockModeDisabledForSpace && modeButton != null) {
+      clockModeDisabledForSpace = false;
+      modeButton.setVisibility(View.VISIBLE);
+    }
+  }
+
+  @Override
   public void onDestroyView() {
     super.onDestroyView();
+    clockModeDisabledForSpace = false;
     activePresenter = null;
     timePickerClockPresenter = null;
     timePickerTextInputPresenter = null;
     if (timePickerView != null) {
+      if (clockFacePreDrawListener != null) {
+        ViewTreeObserver viewTreeObserver = timePickerView.getViewTreeObserver();
+        if (viewTreeObserver.isAlive()) {
+          viewTreeObserver.removeOnPreDrawListener(clockFacePreDrawListener);
+        }
+        clockFacePreDrawListener = null;
+      }
       timePickerView.setOnDoubleTapListener(null);
       timePickerView = null;
     }
