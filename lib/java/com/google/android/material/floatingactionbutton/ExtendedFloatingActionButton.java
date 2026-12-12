@@ -295,11 +295,16 @@ public class ExtendedFloatingActionButton extends MaterialButton implements Atta
         new Size() {
           @Override
           public int getWidth() {
-            return getMeasuredWidth()
-                - ExtendedFloatingActionButton.this.getPaddingStart()
-                - ExtendedFloatingActionButton.this.getPaddingEnd()
-                + extendedPaddingStart
-                + extendedPaddingEnd;
+            // The measured width is the content width plus the current (collapsed) padding. Swap in
+            // the extended padding, then clamp to the minimum width so that the animation ends at
+            // the exact width the view will have once it is laid out again with WRAP_CONTENT.
+            return Math.max(
+                getMeasuredWidth()
+                    - ExtendedFloatingActionButton.this.getPaddingStart()
+                    - ExtendedFloatingActionButton.this.getPaddingEnd()
+                    + extendedPaddingStart
+                    + extendedPaddingEnd,
+                getSuggestedMinimumWidth());
           }
 
           @Override
@@ -938,7 +943,14 @@ public class ExtendedFloatingActionButton extends MaterialButton implements Atta
       }
     }
 
+    // Measure the content with the minimum width clamp removed, so that the size we animate to is
+    // derived from the actual content width rather than from a measurement that was inflated up to
+    // android:minWidth. Otherwise the animation ends at a width the view will never actually have,
+    // and the FAB visibly jumps when layoutParams.width is reset to WRAP_CONTENT below.
+    int minWidth = getMinimumWidth();
+    setMinimumWidth(0);
     measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+    setMinimumWidth(minWidth);
     Animator animator = strategy.createAnimator();
     animator.addListener(
         new AnimatorListenerAdapter() {
