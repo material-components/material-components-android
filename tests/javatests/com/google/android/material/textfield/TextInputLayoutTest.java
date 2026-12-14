@@ -86,6 +86,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
+import androidx.annotation.StyleRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.TextViewCompat;
@@ -631,30 +632,13 @@ public class TextInputLayoutTest {
 
   @Test
   public void testHintCollapsedHeightMeasuredFromBaseline() {
-    final Activity activity = activityTestRule.getActivity();
-    final TextInputLayout layout = activity.findViewById(R.id.textinput_box_outline);
-
-    // Create a TextView and set it to a custom text and TextAppearance.
-    TextView textView = new TextView(layout.getContext());
-    textView.setText(HINT_TEXT);
-    TextViewCompat.setTextAppearance(textView, R.style.TextMediumGreenStyle);
-
-    // Create a TextPaint to measure the text's height from the baseline, and port over aspects of
-    // the TextAppearance from the textView.
-    TextPaint textPaint = new TextPaint();
-    textPaint.setSubpixelText(true);
-    textPaint.setColor(textView.getCurrentTextColor());
-    textPaint.setTypeface(textView.getTypeface());
-    textPaint.setTextSize(textView.getTextSize());
-
-    // Set the same custom text and text appearance on the outline box's hint.
+    // Set a custom text and text appearance on the outline box's hint, then measure and assert on
+    // the UI thread so reading CollapsingTextHelper's scratch TextPaint cannot race with layout.
     onView(withId(R.id.textinput_box_outline))
         .perform(setHint(HINT_TEXT))
-        .perform(setHintTextAppearance(R.style.TextMediumGreenStyle));
-
-    // Check that the hint's collapsed height is the same as the TextPaint's height, measured from
-    // the baseline (-ascent).
-    assertEquals(layout.getHintCollapsedTextHeight(), -textPaint.ascent(), 0.01);
+        .perform(setHintTextAppearance(R.style.TextMediumGreenStyle))
+        .check(
+            hasHintCollapsedHeightMatchingTextAppearance(HINT_TEXT, R.style.TextMediumGreenStyle));
   }
 
   @Test
@@ -1352,6 +1336,34 @@ public class TextInputLayoutTest {
     return (view, noViewFoundException) -> {
       assertTrue(view instanceof TextInputLayout);
       assertEquals(open, ((TextInputLayout) view).cutoutIsOpen());
+    };
+  }
+
+  private static ViewAssertion hasHintCollapsedHeightMatchingTextAppearance(
+      String hintText, @StyleRes int textAppearanceResId) {
+    return (view, noViewFoundException) -> {
+      if (noViewFoundException != null) {
+        throw noViewFoundException;
+      }
+      assertThat(view).isInstanceOf(TextInputLayout.class);
+      TextInputLayout layout = (TextInputLayout) view;
+
+      // Create a TextView and set it to the same custom text and TextAppearance.
+      TextView textView = new TextView(layout.getContext());
+      textView.setText(hintText);
+      TextViewCompat.setTextAppearance(textView, textAppearanceResId);
+
+      // Create a TextPaint to measure the text's height from the baseline, and port over aspects of
+      // the TextAppearance from the textView.
+      TextPaint textPaint = new TextPaint();
+      textPaint.setSubpixelText(true);
+      textPaint.setColor(textView.getCurrentTextColor());
+      textPaint.setTypeface(textView.getTypeface());
+      textPaint.setTextSize(textView.getTextSize());
+
+      // Check that the hint's collapsed height is the same as the TextPaint's height, measured from
+      // the baseline (-ascent).
+      assertThat(layout.getHintCollapsedTextHeight()).isWithin(0.01f).of(-textPaint.ascent());
     };
   }
 }
