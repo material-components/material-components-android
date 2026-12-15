@@ -19,12 +19,12 @@ package io.material.catalog.musicplayer;
 import io.material.catalog.R;
 
 import android.os.Bundle;
-import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import io.material.catalog.feature.DemoActivity;
 
 /** An Activity which hosts a music app flow. */
