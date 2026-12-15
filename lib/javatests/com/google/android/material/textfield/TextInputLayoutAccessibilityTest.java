@@ -19,16 +19,24 @@ package com.google.android.material.textfield;
 import com.google.android.material.test.R;
 
 import static com.google.android.material.textfield.TextInputLayout.END_ICON_CUSTOM;
+import static com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import androidx.appcompat.app.AppCompatActivity;
+import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import androidx.test.core.app.ApplicationProvider;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -86,5 +94,34 @@ public final class TextInputLayoutAccessibilityTest {
     textInputLayout.setEndIconDrawable(new ColorDrawable(Color.GREEN));
 
     assertThat(textInputLayout.getEndIconView().isImportantForAccessibility(), is(false));
+  }
+
+  @Test
+  public void testPasswordEndIcon_toggleSendsCheckedContentChangeEvents() {
+    textInputLayout
+        .getEditText()
+        .setTransformationMethod(PasswordTransformationMethod.getInstance());
+    textInputLayout.setEndIconMode(END_ICON_PASSWORD_TOGGLE);
+    AccessibilityManager accessibilityManager =
+        (AccessibilityManager)
+            ApplicationProvider.getApplicationContext()
+                .getSystemService(Context.ACCESSIBILITY_SERVICE);
+    shadowOf(accessibilityManager).setEnabled(true);
+    View endIconView = textInputLayout.getEndIconView();
+
+    endIconView.performClick();
+    endIconView.performClick();
+
+    List<AccessibilityEvent> checkedEvents = new ArrayList<>();
+    for (AccessibilityEvent event : shadowOf(accessibilityManager).getSentAccessibilityEvents()) {
+      if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+          && (event.getContentChangeTypes() & AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED)
+              != 0) {
+        checkedEvents.add(event);
+      }
+    }
+    assertThat(checkedEvents.size(), is(2));
+    assertThat(checkedEvents.get(0).isChecked(), is(true));
+    assertThat(checkedEvents.get(1).isChecked(), is(false));
   }
 }

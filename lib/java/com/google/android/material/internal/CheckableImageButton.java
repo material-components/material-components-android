@@ -18,13 +18,17 @@ package com.google.android.material.internal;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Build.VERSION;
+import android.os.Build.VERSION_CODES;
 import android.os.Parcel;
 import android.os.Parcelable;
 import androidx.appcompat.widget.AppCompatImageButton;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.Checkable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -83,7 +87,28 @@ public class CheckableImageButton extends AppCompatImageButton implements Checka
     if (checkable && this.checked != checked) {
       this.checked = checked;
       refreshDrawableState();
-      sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+      sendCheckedAccessibilityEvent();
+    }
+  }
+
+  // CONTENT_CHANGE_TYPE_CHECKED (API 36) is an inlined compile-time int constant, and older
+  // Android versions ignore unknown content change types.
+  @SuppressLint("InlinedApi")
+  private void sendCheckedAccessibilityEvent() {
+    if (!isShown() || !isImportantForAccessibility()) {
+      return;
+    }
+    AccessibilityManager accessibilityManager =
+        (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+    if (accessibilityManager != null && accessibilityManager.isEnabled()) {
+      // AccessibilityEvent(int) was added in API 30; obtain(int) is needed on older API levels.
+      @SuppressWarnings("deprecation")
+      AccessibilityEvent event =
+          VERSION.SDK_INT >= VERSION_CODES.R
+              ? new AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+              : AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+      event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
+      sendAccessibilityEventUnchecked(event);
     }
   }
 

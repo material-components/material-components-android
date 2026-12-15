@@ -288,6 +288,32 @@ public class MaterialDatePickerTest {
 
   @Config(sdk = VERSION_CODES.UPSIDE_DOWN_CAKE)
   @Test
+  public void headerToggle_click_doesNotSendCheckedContentChangeEvent() {
+    ActivityController<AppCompatActivity> controller =
+        Robolectric.buildActivity(AppCompatActivity.class);
+    controller.get().setTheme(R.style.Theme_MaterialComponents_Light);
+    AppCompatActivity activity = controller.setup().get();
+    MaterialDatePicker<Long> datePicker =
+        MaterialDatePicker.Builder.datePicker().setInputMode(INPUT_MODE_CALENDAR).build();
+    datePicker.showNow(activity.getSupportFragmentManager(), "");
+    ShadowLooper.idleMainLooper();
+    ShadowAccessibilityManager accessibilityManager =
+        shadowOf(datePicker.requireContext().getSystemService(AccessibilityManager.class));
+    accessibilityManager.setEnabled(true);
+    View toggle = datePicker.requireView().findViewById(R.id.mtrl_picker_header_toggle);
+
+    toggle.performClick();
+    ShadowLooper.idleMainLooper();
+
+    assertThat(accessibilityManager.getSentAccessibilityEvents()).isNotEmpty();
+    for (AccessibilityEvent event : accessibilityManager.getSentAccessibilityEvents()) {
+      assertThat(event.getContentChangeTypes() & AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED)
+          .isEqualTo(0);
+    }
+  }
+
+  @Config(sdk = VERSION_CODES.UPSIDE_DOWN_CAKE)
+  @Test
   public void monthNavigation_outOfTouchMode_doesNotAnnounceFirstDay() {
     // November 2026 starts on a Sunday, so its first grid cell is day 1.
     CalendarConstraints calendarConstraints =

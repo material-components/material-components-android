@@ -20,6 +20,7 @@ import com.google.android.material.R;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
 
+import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -41,6 +42,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
 import android.widget.LinearLayout.LayoutParams;
 import android.widget.TextView;
@@ -567,6 +569,19 @@ public class MaterialDatePicker<S> extends DialogFragment {
               @NonNull View host, @NonNull AccessibilityNodeInfoCompat info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
             info.setTooltipText(null);
+          }
+
+          @SuppressLint("InlinedApi")
+          @Override
+          public void sendAccessibilityEventUnchecked(
+              @NonNull View host, @NonNull AccessibilityEvent event) {
+            // Header toggle uses isChecked for icon state only, so suppress checked announcements.
+            if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                && (event.getContentChangeTypes() & AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED)
+                    != 0) {
+              return;
+            }
+            super.sendAccessibilityEventUnchecked(host, event);
           }
         });
     updateToggleContentDescription(headerToggleButton);
