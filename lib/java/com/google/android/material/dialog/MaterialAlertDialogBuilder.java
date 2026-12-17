@@ -50,6 +50,7 @@ import androidx.annotation.StringRes;
 import androidx.annotation.StyleRes;
 import androidx.appcompat.view.ContextThemeWrapper;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.internal.ThemeEnforcement;
 import com.google.android.material.resources.MaterialAttributes;
 import com.google.android.material.shape.MaterialShapeDrawable;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -80,7 +81,10 @@ public class MaterialAlertDialogBuilder extends AlertDialog.Builder {
   private static final int MATERIAL_ALERT_DIALOG_THEME_OVERLAY = R.attr.materialAlertDialogTheme;
 
   @Nullable private Drawable background;
-  @NonNull private final Rect backgroundInsets;
+  @Nullable private Integer backgroundInsetStart;
+  @Nullable private Integer backgroundInsetTop;
+  @Nullable private Integer backgroundInsetEnd;
+  @Nullable private Integer backgroundInsetBottom;
 
   private static int getMaterialAlertDialogThemeOverlay(@NonNull Context context) {
     TypedValue materialAlertDialogThemeOverlay =
@@ -120,15 +124,16 @@ public class MaterialAlertDialogBuilder extends AlertDialog.Builder {
     context = getContext();
     Theme theme = context.getTheme();
 
-    backgroundInsets =
-        MaterialDialogs.getDialogBackgroundInsets(context, DEF_STYLE_ATTR, DEF_STYLE_RES);
-
     int surfaceColor =
         MaterialColors.getColor(context, R.attr.colorSurface, getClass().getCanonicalName());
 
     TypedArray a =
-        context.obtainStyledAttributes(
-            /* set= */ null, R.styleable.MaterialAlertDialog, DEF_STYLE_ATTR, DEF_STYLE_RES);
+        ThemeEnforcement.obtainStyledAttributes(
+            context,
+            /* set= */ null,
+            R.styleable.MaterialAlertDialog,
+            DEF_STYLE_ATTR,
+            DEF_STYLE_RES);
     int backgroundColor = a.getColor(R.styleable.MaterialAlertDialog_backgroundTint, surfaceColor);
     a.recycle();
 
@@ -162,10 +167,37 @@ public class MaterialAlertDialogBuilder extends AlertDialog.Builder {
       ((MaterialShapeDrawable) background).setElevation(decorView.getElevation());
     }
 
+    Rect backgroundInsets =
+        resolveBackgroundInsets(
+            getContext(),
+            backgroundInsetStart,
+            backgroundInsetTop,
+            backgroundInsetEnd,
+            backgroundInsetBottom);
     Drawable insetDrawable = MaterialDialogs.insetDrawable(background, backgroundInsets);
     window.setBackgroundDrawable(insetDrawable);
     decorView.setOnTouchListener(new InsetDialogOnTouchListener(alertDialog, backgroundInsets));
     return alertDialog;
+  }
+
+  @NonNull
+  private static Rect resolveBackgroundInsets(
+      @NonNull Context context,
+      @Nullable Integer insetStart,
+      @Nullable Integer insetTop,
+      @Nullable Integer insetEnd,
+      @Nullable Integer insetBottom) {
+    Rect insets = MaterialDialogs.getDialogBackgroundInsets(context, DEF_STYLE_ATTR, DEF_STYLE_RES);
+    boolean isRtl =
+        context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    Integer left = isRtl ? insetEnd : insetStart;
+    Integer right = isRtl ? insetStart : insetEnd;
+    insets.set(
+        left != null ? left : insets.left,
+        insetTop != null ? insetTop : insets.top,
+        right != null ? right : insets.right,
+        insetBottom != null ? insetBottom : insets.bottom);
+    return insets;
   }
 
   @Nullable
@@ -183,38 +215,28 @@ public class MaterialAlertDialogBuilder extends AlertDialog.Builder {
   @NonNull
   @CanIgnoreReturnValue
   public MaterialAlertDialogBuilder setBackgroundInsetStart(@Px int backgroundInsetStart) {
-    if (getContext().getResources().getConfiguration().getLayoutDirection()
-        == View.LAYOUT_DIRECTION_RTL) {
-      backgroundInsets.right = backgroundInsetStart;
-    } else {
-      backgroundInsets.left = backgroundInsetStart;
-    }
+    this.backgroundInsetStart = backgroundInsetStart;
     return this;
   }
 
   @NonNull
   @CanIgnoreReturnValue
   public MaterialAlertDialogBuilder setBackgroundInsetTop(@Px int backgroundInsetTop) {
-    backgroundInsets.top = backgroundInsetTop;
+    this.backgroundInsetTop = backgroundInsetTop;
     return this;
   }
 
   @NonNull
   @CanIgnoreReturnValue
   public MaterialAlertDialogBuilder setBackgroundInsetEnd(@Px int backgroundInsetEnd) {
-    if (getContext().getResources().getConfiguration().getLayoutDirection()
-        == View.LAYOUT_DIRECTION_RTL) {
-      backgroundInsets.left = backgroundInsetEnd;
-    } else {
-      backgroundInsets.right = backgroundInsetEnd;
-    }
+    this.backgroundInsetEnd = backgroundInsetEnd;
     return this;
   }
 
   @NonNull
   @CanIgnoreReturnValue
   public MaterialAlertDialogBuilder setBackgroundInsetBottom(@Px int backgroundInsetBottom) {
-    backgroundInsets.bottom = backgroundInsetBottom;
+    this.backgroundInsetBottom = backgroundInsetBottom;
     return this;
   }
 
