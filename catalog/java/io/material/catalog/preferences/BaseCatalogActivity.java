@@ -51,7 +51,6 @@ public class BaseCatalogActivity extends AppCompatActivity implements HasAndroid
     return androidInjector;
   }
 
-  @SuppressWarnings("CatchingUnchecked")
   private void safeInject() {
     try {
       AndroidInjection.inject(this);
