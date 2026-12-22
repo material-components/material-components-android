@@ -19,9 +19,9 @@ package io.material.catalog.topappbar;
 import io.material.catalog.R;
 
 import android.content.Intent;
-import androidx.fragment.app.Fragment;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import com.google.common.collect.ImmutableList;
 import dagger.Provides;
 import dagger.android.ContributesAndroidInjector;
