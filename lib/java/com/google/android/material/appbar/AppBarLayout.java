@@ -28,6 +28,7 @@ import static java.lang.Math.abs;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.animation.ValueAnimator.AnimatorUpdateListener;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
@@ -2502,16 +2503,6 @@ public class AppBarLayout extends LinearLayout implements CoordinatorLayout.Atta
         boolean immediate) {
       final AppBarLayout header = findFirstDependency(parent.getDependencies(child));
       if (header != null) {
-        // SDK_INT_FULL isn't available with every compileSdk this library is built with, so this
-        // also matches Android 17 before QPR1, where the platform doesn't send these requests.
-        if (VERSION.SDK_INT >= 37 && !immediate && isFocusedContainerRect(child, rectangle)) {
-          // A view that gains focus requests its whole drawing rect (Android 17 QPR1+). The
-          // scrolling child is taller than the visible area by the app bar's scroll range, so a
-          // container's rect never fits and collapsing the app bar would just hide it on every
-          // focus change.
-          return false;
-        }
-
         // Offset the rect by the child's left/top
         Rect offsetRect = new Rect(rectangle);
         offsetRect.offset(child.getLeft(), child.getTop());
@@ -2529,26 +2520,39 @@ public class AppBarLayout extends LinearLayout implements CoordinatorLayout.Atta
       return false;
     }
 
-    /**
-     * Returns whether {@code rectangle} is the whole drawing rect of the focused view inside {@code
-     * child} (or {@code child} itself) and that view is a container not worth revealing: any
-     * container in touch mode, or a scrollable container in keyboard mode, whose focused descendant
-     * will request its own rect. Leaf views such as {@code EditText} never match.
-     */
-    private static boolean isFocusedContainerRect(@NonNull View child, @NonNull Rect rectangle) {
-      final View focused = child.findFocus();
-      if (!(focused instanceof ViewGroup)) {
+    @SuppressLint("InlinedApi")
+    @Override
+    public boolean onRequestChildRectangleOnScreen(
+        @NonNull CoordinatorLayout parent,
+        @NonNull View child,
+        @NonNull Rect rectangle,
+        boolean immediate,
+        int source) {
+      // When a view gains focus (API 36.1+, full drawing rect since 37.1), the platform asks to
+      // show its area. For a container below the app bar, this area reaches past the screen, so the
+      // app bar would collapse, for example on every ViewPager2 page switch. Other requests go
+      // through the 4-param method, so subclasses that override it keep working.
+      if (source == View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS
+          && shouldIgnoreFocusRequest(child, rectangle)) {
         return false;
       }
-      if (!child.isInTouchMode() && !canScroll(focused)) {
-        return false; // The user navigated here with a key; honor the request.
-      }
-      final Rect focusedRect = new Rect();
-      focused.getDrawingRect(focusedRect);
-      // Same mapping as View#requestRectangleOnScreen. If a platform version maps differently, the
-      // rects don't match and the request is handled as usual.
-      ((ViewGroup) child).offsetDescendantRectToMyCoords(focused, focusedRect);
-      return rectangle.equals(focusedRect);
+      return onRequestChildRectangleOnScreen(parent, child, rectangle, immediate);
+    }
+
+    /**
+     * Returns whether an {@code INPUT_FOCUS} request for {@code rectangle} on {@code child} should
+     * be ignored.
+     *
+     * <p>Matches only requests at least as tall as the focused view when that view is a container:
+     * any container in touch mode, or a scrollable container or {@code child} itself in keyboard
+     * mode. Leaf views, non-scrollable descendant containers in keyboard mode (such as a card), and
+     * shorter requests are still revealed.
+     */
+    private static boolean shouldIgnoreFocusRequest(@NonNull View child, @NonNull Rect rectangle) {
+      final View focused = child.findFocus();
+      return focused instanceof ViewGroup
+          && rectangle.height() >= focused.getHeight()
+          && (child.isInTouchMode() || canScroll(focused) || focused.equals(child));
     }
 
     private static boolean canScroll(@NonNull View view) {
