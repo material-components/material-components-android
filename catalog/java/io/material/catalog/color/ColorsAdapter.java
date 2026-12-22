@@ -18,11 +18,11 @@ package io.material.catalog.color;
 
 import android.content.Context;
 import android.content.res.TypedArray;
-import androidx.recyclerview.widget.RecyclerView.Adapter;
-import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 import android.view.ViewGroup;
 import androidx.annotation.ArrayRes;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView.Adapter;
+import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 import io.material.catalog.color.ColorPaletteDemoFragment.ColorHeaderViewHolder;
 import io.material.catalog.color.ColorPaletteDemoFragment.ColorViewHolder;
 import java.util.ArrayList;

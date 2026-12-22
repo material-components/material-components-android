@@ -165,8 +165,7 @@ public final class ColorMainDemoFragment extends DemoFragment {
   private List<ColorRow> getColorRolesUtility() {
     return Arrays.asList(
         new ColorRow(
-            new ColorRoleItem(
-                R.string.cat_color_role_error, androidx.appcompat.R.attr.colorError),
+            new ColorRoleItem(R.string.cat_color_role_error, androidx.appcompat.R.attr.colorError),
             new ColorRoleItem(R.string.cat_color_role_on_error, com.google.android.material.R.attr.colorOnError)),
         new ColorRow(
             new ColorRoleItem(R.string.cat_color_role_error_container, com.google.android.material.R.attr.colorErrorContainer),

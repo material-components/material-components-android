@@ -20,11 +20,11 @@ import io.material.catalog.R;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.view.View;
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.ItemDecoration;
 import androidx.recyclerview.widget.RecyclerView.State;
-import android.view.View;
-import androidx.annotation.NonNull;
 
 /**
  * Allows the application to add a special drawing and layout offset to specific item views from the

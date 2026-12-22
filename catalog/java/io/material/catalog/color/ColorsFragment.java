@@ -19,9 +19,9 @@ package io.material.catalog.color;
 import io.material.catalog.R;
 
 import android.content.Intent;
-import androidx.fragment.app.Fragment;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.HarmonizedColors;
 import dagger.Provides;
