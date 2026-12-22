@@ -16,8 +16,8 @@
 
 package io.material.catalog.carousel;
 
-import androidx.recyclerview.widget.RecyclerView;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.slider.Slider.OnSliderTouchListener;
 
