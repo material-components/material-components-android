@@ -32,12 +32,12 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.content.res.Resources;
 import android.os.Build.VERSION_CODES;
-import androidx.appcompat.app.AppCompatActivity;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.test.core.app.ApplicationProvider;
