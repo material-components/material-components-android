@@ -23,10 +23,10 @@ import static java.lang.Math.floor;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.core.math.MathUtils;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 
 /**
  * A {@link CarouselStrategy} that knows how to size and fit one large item and one small item into
@@ -145,7 +145,7 @@ public class HeroCarouselStrategy extends CarouselStrategy {
         isCenterAligned
             ? CarouselLayoutManager.ALIGNMENT_CENTER
             : CarouselLayoutManager.ALIGNMENT_START);
-    }
+  }
 
   @Override
   public boolean shouldRefreshKeylineState(@NonNull Carousel carousel, int oldItemCount) {

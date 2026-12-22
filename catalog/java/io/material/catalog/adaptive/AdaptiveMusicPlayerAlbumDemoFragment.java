@@ -19,8 +19,6 @@ package io.material.catalog.adaptive;
 import io.material.catalog.R;
 
 import android.os.Bundle;
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.appcompat.widget.Toolbar;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +26,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
+import androidx.recyclerview.widget.RecyclerView;
 import io.material.catalog.musicplayer.MusicPlayerAlbumDemoFragment;
 
 /** A Fragment that displays an album's details. */

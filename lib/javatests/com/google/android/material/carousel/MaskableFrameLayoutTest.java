@@ -21,9 +21,9 @@ import static org.mockito.Mockito.verify;
 
 import android.graphics.RectF;
 import android.os.Build.VERSION_CODES;
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View.MeasureSpec;
 import androidx.annotation.RequiresApi;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.material.shape.AbsoluteCornerSize;
 import com.google.android.material.shape.ClampedCornerSize;

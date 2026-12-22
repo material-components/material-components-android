@@ -21,8 +21,8 @@ import static com.google.android.material.carousel.CarouselHelper.createCarousel
 import static com.google.android.material.carousel.CarouselHelper.createViewWithSize;
 import static com.google.common.truth.Truth.assertThat;
 
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.material.carousel.KeylineState.Keyline;
 import java.util.List;

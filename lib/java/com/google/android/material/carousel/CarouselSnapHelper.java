@@ -18,15 +18,15 @@ package com.google.android.material.carousel;
 import static java.lang.Math.max;
 
 import android.graphics.PointF;
+import android.util.DisplayMetrics;
+import android.view.View;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.LayoutManager;
 import androidx.recyclerview.widget.RecyclerView.SmoothScroller;
 import androidx.recyclerview.widget.SnapHelper;
-import android.util.DisplayMetrics;
-import android.view.View;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 /**
  * Implementation of the {@link SnapHelper} that supports snapping items to the carousel keylines

@@ -23,10 +23,10 @@ import static java.lang.Math.floor;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.core.math.MathUtils;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 
 /**
  * A {@link CarouselStrategy} that knows how to size and fit large, medium and small items into a

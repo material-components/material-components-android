@@ -22,10 +22,10 @@ import static java.lang.Math.min;
 
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.view.View;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import androidx.recyclerview.widget.RecyclerView.Orientation;
-import android.view.View;
 
 /**
  * A utility class that helps with calculating child offsets and mask coordinates based on

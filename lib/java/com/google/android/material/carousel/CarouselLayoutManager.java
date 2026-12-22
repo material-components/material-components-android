@@ -35,12 +35,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Parcel;
 import android.os.Parcelable;
-import androidx.recyclerview.widget.LinearSmoothScroller;
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.RecyclerView.LayoutManager;
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
-import androidx.recyclerview.widget.RecyclerView.Recycler;
-import androidx.recyclerview.widget.RecyclerView.State;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
@@ -56,6 +50,12 @@ import androidx.annotation.VisibleForTesting;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 import androidx.core.util.Preconditions;
+import androidx.recyclerview.widget.LinearSmoothScroller;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.RecyclerView.LayoutManager;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
+import androidx.recyclerview.widget.RecyclerView.Recycler;
+import androidx.recyclerview.widget.RecyclerView.State;
 import com.google.android.material.carousel.CarouselStrategy.StrategyType;
 import com.google.android.material.carousel.KeylineState.Keyline;
 import java.lang.annotation.Retention;
@@ -214,9 +214,7 @@ public class CarouselLayoutManager extends LayoutManager
       TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.Carousel);
       setCarouselAlignment(a.getInt(R.styleable.Carousel_carousel_alignment, ALIGNMENT_START));
       setOrientation(
-          a.getInt(
-              androidx.recyclerview.R.styleable.RecyclerView_android_orientation,
-              HORIZONTAL));
+          a.getInt(androidx.recyclerview.R.styleable.RecyclerView_android_orientation, HORIZONTAL));
       a.recycle();
     }
   }
@@ -1541,7 +1539,7 @@ public class CarouselLayoutManager extends LayoutManager
     int delta =
         getSmallestScrollOffsetToFocalKeyline(
             getPosition(child), getKeylineStateForPosition(getPosition(child)));
-      // TODO(b/266816148): Implement smoothScrollBy when immediate is false.
+    // TODO(b/266816148): Implement smoothScrollBy when immediate is false.
     if (delta == 0) {
       return false;
     }
@@ -1837,12 +1835,12 @@ public class CarouselLayoutManager extends LayoutManager
       for (Keyline keyline : keylines) {
         linePaint.setColor(ColorUtils.blendARGB(Color.MAGENTA, Color.BLUE, keyline.mask));
         if (((CarouselLayoutManager) parent.getLayoutManager()).isHorizontal()) {
-        c.drawLine(
-            keyline.locOffset,
-            ((CarouselLayoutManager) parent.getLayoutManager()).getParentTop(),
-            keyline.locOffset,
-            ((CarouselLayoutManager) parent.getLayoutManager()).getParentBottom(),
-            linePaint);
+          c.drawLine(
+              keyline.locOffset,
+              ((CarouselLayoutManager) parent.getLayoutManager()).getParentTop(),
+              keyline.locOffset,
+              ((CarouselLayoutManager) parent.getLayoutManager()).getParentBottom(),
+              linePaint);
         } else {
           c.drawLine(
               ((CarouselLayoutManager) parent.getLayoutManager()).getParentLeft(),

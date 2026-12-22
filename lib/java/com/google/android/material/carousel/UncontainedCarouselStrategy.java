@@ -21,9 +21,9 @@ import static java.lang.Math.max;
 import static java.lang.Math.min;
 
 import android.content.Context;
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 
 /**
  * A {@link CarouselStrategy} that does not resize the original item width and fits as many as it

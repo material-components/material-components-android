@@ -19,9 +19,9 @@ package com.google.android.material.carousel;
 import static com.google.android.material.carousel.CarouselStrategyHelper.createLeftAlignedKeylineState;
 import static java.lang.Math.min;
 
-import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 import android.view.View;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView.LayoutParams;
 
 /**
  * A {@link CarouselStrategy} that fits one full-width or full-height item into a container to
