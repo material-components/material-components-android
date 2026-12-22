@@ -20,7 +20,6 @@ import com.google.android.material.R;
 import static com.google.android.material.theme.overlay.MaterialThemeOverlay.wrap;
 
 import android.content.Context;
-import androidx.appcompat.widget.TintTypedArray;
 import android.util.AttributeSet;
 import android.view.View;
 import androidx.annotation.AttrRes;
@@ -28,6 +27,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.annotation.StyleRes;
+import androidx.appcompat.widget.TintTypedArray;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.internal.ThemeEnforcement;
 import com.google.android.material.listitem.RevealableListItem.RevealGravity;

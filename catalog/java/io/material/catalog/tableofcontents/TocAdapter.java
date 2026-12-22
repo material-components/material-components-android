@@ -16,11 +16,11 @@
 
 package io.material.catalog.tableofcontents;
 
-import androidx.fragment.app.FragmentActivity;
-import androidx.recyclerview.widget.RecyclerView.Adapter;
 import android.view.ViewGroup;
 import android.widget.Filter;
 import android.widget.Filterable;
+import androidx.fragment.app.FragmentActivity;
+import androidx.recyclerview.widget.RecyclerView.Adapter;
 import com.google.common.collect.ImmutableList;
 import io.material.catalog.feature.FeatureDemo;
 import java.util.ArrayList;

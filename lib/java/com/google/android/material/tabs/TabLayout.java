@@ -42,8 +42,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.appcompat.widget.TooltipCompat;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -72,6 +70,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RestrictTo;
 import androidx.annotation.StringRes;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.util.Pools;
 import androidx.core.view.PointerIconCompat;
@@ -592,9 +592,7 @@ public class TabLayout extends HorizontalScrollView {
               androidx.appcompat.R.styleable.TextAppearance_android_textSize, 0);
       tabTextColors =
           MaterialResources.getColorStateList(
-              context,
-              ta,
-              androidx.appcompat.R.styleable.TextAppearance_android_textColor);
+              context, ta, androidx.appcompat.R.styleable.TextAppearance_android_textColor);
     } finally {
       ta.recycle();
     }
@@ -615,8 +613,7 @@ public class TabLayout extends HorizontalScrollView {
       try {
         selectedTabTextSize =
             selectedTabTA.getDimensionPixelSize(
-                androidx.appcompat.R.styleable.TextAppearance_android_textSize,
-                (int) tabTextSize);
+                androidx.appcompat.R.styleable.TextAppearance_android_textSize, (int) tabTextSize);
         ColorStateList selectedTabTextColor =
             MaterialResources.getColorStateList(
                 context,
@@ -2118,7 +2115,7 @@ public class TabLayout extends HorizontalScrollView {
             LOG_TAG,
             "MODE_SCROLLABLE + GRAVITY_FILL is not supported, GRAVITY_START will be used"
                 + " instead");
-        // Fall through
+      // Fall through
       case GRAVITY_START:
         slidingTabIndicator.setGravity(Gravity.START);
         break;

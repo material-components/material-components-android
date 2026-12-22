@@ -21,12 +21,12 @@ import static com.google.android.material.theme.overlay.MaterialThemeOverlay.wra
 import static java.lang.Math.max;
 
 import android.content.Context;
-import androidx.appcompat.widget.TintTypedArray;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
+import androidx.appcompat.widget.TintTypedArray;
 import com.google.android.material.animation.AnimationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.internal.ThemeEnforcement;

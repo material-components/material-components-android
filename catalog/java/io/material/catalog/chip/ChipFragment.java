@@ -18,9 +18,9 @@ package io.material.catalog.chip;
 
 import io.material.catalog.R;
 
-import androidx.fragment.app.Fragment;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.StringRes;
+import androidx.fragment.app.Fragment;
 import dagger.Provides;
 import dagger.android.ContributesAndroidInjector;
 import dagger.multibindings.IntoSet;

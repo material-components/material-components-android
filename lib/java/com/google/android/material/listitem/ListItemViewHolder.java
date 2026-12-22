@@ -15,11 +15,11 @@
  */
 package com.google.android.material.listitem;
 
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 /**
  * A flexible {@link ViewHolder} provides utility methods for binding a {@link ListItemLayout} based
