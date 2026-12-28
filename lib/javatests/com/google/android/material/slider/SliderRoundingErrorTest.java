@@ -56,7 +56,9 @@ public class SliderRoundingErrorTest {
 
   @Test
   public void testKnownValues_snapTouchToValue_NoRoundingError() {
-    touchSliderAtValue(slider, 0f, MotionEvent.ACTION_DOWN);
+    shadowOf(getMainLooper()).idle();
+    touchSliderAtValue(slider, 10000f, MotionEvent.ACTION_DOWN);
+    touchSliderAtValue(slider, 0f, MotionEvent.ACTION_MOVE);
     shadowOf(getMainLooper()).idle();
     for (float i = 100f; i < 10000f; i += 100) {
       touchSliderAtValue(slider, i, MotionEvent.ACTION_MOVE);

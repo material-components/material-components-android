@@ -276,7 +276,6 @@ abstract class BaseSlider<
   private static final double THRESHOLD = .0001;
   private static final float THUMB_WIDTH_PRESSED_RATIO = .5f;
   private static final int TRACK_CORNER_SIZE_UNSET = -1;
-  private static final float TOUCH_SLOP_RATIO = .8f;
 
   static final int DEF_STYLE_RES = R.style.Widget_MaterialComponents_Slider;
   static final int UNIT_VALUE = 1;
@@ -370,8 +369,11 @@ abstract class BaseSlider<
   @NonNull private final Rect viewRect = new Rect();
   @NonNull List<Rect> exclusionRects = new ArrayList<>();
   @NonNull private List<Float> previousDownTouchEventValues = new ArrayList<>();
+  private int previousDownFocusedThumbIdx = -1;
   private LabelFormatter formatter;
   private boolean thumbIsPressed = false;
+  // True from onStartTrackingTouch until onStopTrackingTouch.
+  private boolean isTrackingTouch = false;
   private float valueFrom;
   private float valueTo;
   // Holds the values set to this slider. We keep this array sorted in order to check if the value
@@ -407,7 +409,8 @@ abstract class BaseSlider<
   @NonNull private final RectF iconRectF = new RectF();
   @NonNull private final Rect iconRect = new Rect();
   @NonNull private final Matrix rotationMatrix = new Matrix();
-  @NonNull private final List<MaterialShapeDrawable> defaultThumbDrawables = new ArrayList<>();
+  @VisibleForTesting
+  @NonNull final List<MaterialShapeDrawable> defaultThumbDrawables = new ArrayList<>();
 
   @Nullable private Drawable customThumbDrawable;
   @NonNull private List<Drawable> customThumbDrawablesForValues = Collections.emptyList();
@@ -925,6 +928,7 @@ abstract class BaseSlider<
     updateDefaultThumbDrawables();
     // Only update the focused thumb index. The active thumb index will be updated on touch.
     focusedThumbIdx = 0;
+    previousDownFocusedThumbIdx = 0;
     updateHaloHotspot();
     createLabelPool();
     dispatchOnChangedProgrammatically();
@@ -3351,10 +3355,12 @@ abstract class BaseSlider<
 
     switch (event.getActionMasked()) {
       case MotionEvent.ACTION_DOWN:
+        isTrackingTouch = false;
         touchDownAxis1 = eventCoordinateAxis1;
         touchDownAxis2 = eventCoordinateAxis2;
         previousDownTouchEventValues.clear();
         previousDownTouchEventValues = getValues();
+        previousDownFocusedThumbIdx = focusedThumbIdx;
 
         // If we're inside a vertical scrolling container,
         // we should start dragging in ACTION_MOVE
@@ -3374,27 +3380,30 @@ abstract class BaseSlider<
           break;
         }
 
-        requestFocus();
+        focusedThumbIdx = activeThumbIdx;
         thumbIsPressed = true;
         updateThumbWidthWhenPressed();
-        onStartTrackingTouch();
-
-        snapTouchPosition();
         updateHaloHotspot();
         invalidate();
         break;
       case MotionEvent.ACTION_MOVE:
-        if (!thumbIsPressed) {
-          // Check if we're trying to scroll vertically instead of dragging this Slider
-          if (!isVertical()
-              && isPotentialVerticalScroll(event)
-              && abs(eventCoordinateAxis1 - touchDownAxis1) < scaledTouchSlop) {
+        if (!isTrackingTouch) {
+          if (lastEvent == null) {
+            // The touch was canceled by moving across the track.
             return false;
           }
-          // Check if we're trying to scroll horizontally instead of dragging this Slider
-          if (isVertical()
-              && isPotentialHorizontalScroll(event)
-              && abs(eventCoordinateAxis2 - touchDownAxis2) < scaledTouchSlop * TOUCH_SLOP_RATIO) {
+          float axis1Delta = abs(eventCoordinateAxis1 - touchDownAxis1);
+          float axis2Delta = abs(eventCoordinateAxis2 - touchDownAxis2);
+          if (axis2Delta > scaledTouchSlop && axis2Delta > axis1Delta) {
+            // Moving across the track scrolls a parent container or slides off to cancel, so
+            // ignore the rest of this touch.
+            releaseActiveThumb();
+            setPressed(false);
+            lastEvent = null;
+            return false;
+          }
+          if (axis1Delta < scaledTouchSlop) {
+            // Wait for enough movement along the track to start dragging.
             return false;
           }
           getParent().requestDisallowInterceptTouchEvent(true);
@@ -3404,7 +3413,10 @@ abstract class BaseSlider<
             break;
           }
 
+          focusedThumbIdx = activeThumbIdx;
+          requestFocus();
           thumbIsPressed = true;
+          isTrackingTouch = true;
           updateThumbWidthWhenPressed();
           onStartTrackingTouch();
         }
@@ -3414,35 +3426,32 @@ abstract class BaseSlider<
         invalidate();
         break;
       case MotionEvent.ACTION_UP:
-        thumbIsPressed = false;
-        // We need to handle a tap if the last event was down at the same point.
-        if (lastEvent != null
+        // Handle a tap, or a quick drag along the track that only crossed touch slop on release.
+        float axis1Delta = abs(eventCoordinateAxis1 - touchDownAxis1);
+        float axis2Delta = abs(eventCoordinateAxis2 - touchDownAxis2);
+        if (!isTrackingTouch
+            && lastEvent != null
             && lastEvent.getActionMasked() == MotionEvent.ACTION_DOWN
-            && abs(lastEvent.getX() - event.getX()) <= scaledTouchSlop
-            && abs(lastEvent.getY() - event.getY()) <= scaledTouchSlop) {
-          if (pickActiveThumb()) {
-            onStartTrackingTouch();
-          }
+            && !(axis2Delta > scaledTouchSlop && axis2Delta > axis1Delta)
+            && pickActiveThumb()) {
+          focusedThumbIdx = activeThumbIdx;
+          requestFocus();
+          isTrackingTouch = true;
+          onStartTrackingTouch();
         }
-
-        if (activeThumbIdx != -1) {
+        if (isTrackingTouch && activeThumbIdx != -1) {
           snapTouchPosition();
           updateHaloHotspot();
-          resetThumbWidth();
-          activeThumbIdx = -1;
-          onStopTrackingTouch();
         }
-        invalidate();
+        releaseActiveThumb();
         break;
       case MotionEvent.ACTION_CANCEL:
-        thumbIsPressed = false;
-        // Make sure that we reset the state of the slider if a cancel event happens.
-        snapThumbToPreviousDownTouchEventValue();
-        updateHaloHotspot();
-        resetThumbWidth();
-        activeThumbIdx = -1;
-        onStopTrackingTouch();
-        invalidate();
+        if (isTrackingTouch) {
+          // Make sure that we reset the state of the slider if a cancel event happens.
+          snapThumbToPreviousDownTouchEventValue();
+          updateHaloHotspot();
+        }
+        releaseActiveThumb();
         break;
       default:
         // Nothing to do in this case.
@@ -3453,6 +3462,27 @@ abstract class BaseSlider<
 
     lastEvent = MotionEvent.obtain(event);
     return true;
+  }
+
+  /** Releases the active thumb and stops tracking the touch if tracking had started. */
+  private void releaseActiveThumb() {
+    if (thumbIsPressed && !isTrackingTouch) {
+      // The touch didn't change any value, so restore the previously focused thumb.
+      focusedThumbIdx = previousDownFocusedThumbIdx;
+      if (isFocused()) {
+        updateHaloHotspot();
+      }
+    }
+    if (thumbIsPressed || isTrackingTouch) {
+      resetThumbWidth();
+      activeThumbIdx = -1;
+    }
+    thumbIsPressed = false;
+    if (isTrackingTouch) {
+      isTrackingTouch = false;
+      onStopTrackingTouch();
+    }
+    invalidate();
   }
 
   private void updateThumbWidthWhenPressed() {
@@ -3719,7 +3749,10 @@ abstract class BaseSlider<
         break;
       case LABEL_FLOATING:
       case LABEL_WITHIN_BOUNDS:
-        if (activeThumbIdx != -1 && isEnabled()) {
+        // A thumb that is pressed but not dragged yet only shows its label if the slider has focus.
+        if (activeThumbIdx != -1
+            && (!thumbIsPressed || isTrackingTouch || isFocused())
+            && isEnabled()) {
           ensureLabelsAdded(/* showLabelOnAllThumbs= */ false);
         } else {
           ensureLabelsRemoved();
@@ -4166,6 +4199,7 @@ abstract class BaseSlider<
       }
       resetThumbWidth();
       updateThumbWidthWhenPressed();
+      updateHaloHotspot();
       accessibilityHelper.requestKeyboardFocusForVirtualView(focusedThumbIdx);
     }
   }

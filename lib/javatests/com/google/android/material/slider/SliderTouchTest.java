@@ -27,6 +27,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static junit.framework.TestCase.assertTrue;
 import static org.robolectric.annotation.LooperMode.Mode.LEGACY;
 
+import android.os.SystemClock;
 import androidx.appcompat.app.AppCompatActivity;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -109,8 +110,9 @@ public class SliderTouchTest {
     // Set three thumbs within 2x touch slop.
     slider.setValues(20.0f, 20.0f + VALUE_SMALL_DIFF, 20.0f + VALUE_SMALL_DIFF * 2);
 
-    // Touch down on the far right
+    // Tap on the far right
     touchSliderAtValue(slider, 41.0f, MotionEvent.ACTION_DOWN);
+    touchSliderAtValue(slider, 41.0f, MotionEvent.ACTION_UP);
 
     // Verify the right thumb moved
     assertThat(slider.getValues()).contains(20.0f);
@@ -221,5 +223,66 @@ public class SliderTouchTest {
     assertThat(slider.getValues()).contains(20.0f);
     assertThat(slider.getValues()).contains(40.0f);
     assertThat(slider.getValues()).contains(60.0f);
+  }
+
+  @Test
+  public void
+      testRangeSliderActionDownBetweenThumbs_pressesNearestThumbAndResetsOnReleaseOutsideBounds() {
+    slider.setThumbWidth(8);
+    slider.setThumbTrackGapSize(6);
+    slider.setValues(20.0f, 80.0f);
+    slider.setFocusableInTouchMode(true);
+    touchSliderAtValue(slider, 20.0f, MotionEvent.ACTION_DOWN);
+    touchSliderAtValue(slider, 20.0f, MotionEvent.ACTION_UP);
+
+    touchSliderAtValue(slider, 70.0f, MotionEvent.ACTION_DOWN);
+
+    assertThat(slider.getValues()).containsExactly(20.0f, 80.0f).inOrder();
+    assertThat(slider.isPressed()).isTrue();
+    assertThat(slider.getActiveThumbIndex()).isEqualTo(1);
+    assertThat(slider.getFocusedThumbIndex()).isEqualTo(1);
+    assertThat(slider.defaultThumbDrawables.get(1).getBounds().width()).isEqualTo(4);
+    assertThat(slider.defaultThumbDrawables.get(0).getBounds().width()).isEqualTo(8);
+
+    float x = calculateXPositionFromValue(slider, 70.0f);
+    float yOutsideTapBounds = slider.getHeight() / 2f + scaledTouchSlop * 2f;
+    long now = SystemClock.uptimeMillis();
+    slider.dispatchTouchEvent(
+        MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, x, yOutsideTapBounds, 0));
+
+    assertThat(slider.getValues()).containsExactly(20.0f, 80.0f).inOrder();
+    assertThat(slider.isPressed()).isFalse();
+    assertThat(slider.getActiveThumbIndex()).isEqualTo(-1);
+    assertThat(slider.getFocusedThumbIndex()).isEqualTo(0);
+    assertThat(slider.defaultThumbDrawables.get(1).getBounds().width()).isEqualTo(8);
+  }
+
+  @Test
+  public void testRangeSliderActionDownOnOverlappingThumbs_doesNotPressUntilDrag() {
+    slider.setThumbWidth(8);
+    slider.setThumbTrackGapSize(6);
+    slider.setValues(20.0f, 20.0f);
+
+    touchSliderAtValue(slider, 20.0f, MotionEvent.ACTION_DOWN);
+
+    assertThat(slider.isPressed()).isFalse();
+    assertThat(slider.getActiveThumbIndex()).isEqualTo(-1);
+    assertThat(slider.defaultThumbDrawables.get(0).getBounds().width()).isEqualTo(8);
+    assertThat(slider.defaultThumbDrawables.get(1).getBounds().width()).isEqualTo(8);
+    assertThat(slider.getValues()).containsExactly(20.0f, 20.0f).inOrder();
+
+    touchSliderAtValue(slider, 50.0f, MotionEvent.ACTION_MOVE);
+
+    assertThat(slider.isPressed()).isTrue();
+    assertThat(slider.getActiveThumbIndex()).isEqualTo(1);
+    assertThat(slider.defaultThumbDrawables.get(1).getBounds().width()).isEqualTo(4);
+    assertThat(slider.defaultThumbDrawables.get(0).getBounds().width()).isEqualTo(8);
+
+    touchSliderAtValue(slider, 50.0f, MotionEvent.ACTION_CANCEL);
+
+    assertThat(slider.isPressed()).isFalse();
+    assertThat(slider.getActiveThumbIndex()).isEqualTo(-1);
+    assertThat(slider.defaultThumbDrawables.get(1).getBounds().width()).isEqualTo(8);
+    assertThat(slider.getValues()).containsExactly(20.0f, 20.0f).inOrder();
   }
 }
