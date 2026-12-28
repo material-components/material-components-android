@@ -174,9 +174,8 @@ public class MaterialAlertDialogBuilder extends AlertDialog.Builder {
             backgroundInsetTop,
             backgroundInsetEnd,
             backgroundInsetBottom);
-    Drawable insetDrawable = MaterialDialogs.insetDrawable(background, backgroundInsets);
-    window.setBackgroundDrawable(insetDrawable);
-    decorView.setOnTouchListener(new InsetDialogOnTouchListener(alertDialog, backgroundInsets));
+    new VerticalBackgroundInsetsAdjuster(alertDialog, window, background, backgroundInsets)
+        .install();
     return alertDialog;
   }
 
