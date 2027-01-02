@@ -99,6 +99,11 @@ public class BottomSheetDialogFragment extends AppCompatDialogFragment {
       }
       behavior.addBottomSheetCallback(new BottomSheetDismissCallback());
       behavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+      // Before the first layout, setState stores STATE_HIDDEN without notifying
+      // callbacks, so the fragment would otherwise stay added.
+      if (behavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
+        dismissAfterAnimation();
+      }
     }
   }
 
